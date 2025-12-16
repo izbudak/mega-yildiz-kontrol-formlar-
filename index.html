@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mega Yıldız - QR Kontrol Sistemi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #1a1a2e;
+            --accent: #e94560;
+            --success: #00b894;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            background: linear-gradient(135deg, var(--primary), #16213e);
+            color: #fff;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .navbar h1 { font-size: 18px; }
+        
+        .nav-tabs {
+            display: flex;
+            gap: 5px;
+        }
+
+        .nav-tab {
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .nav-tab.active {
+            background: var(--accent);
+        }
+
+        /* CONTAINER */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* PAGES */
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* CARDS */
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid #eee;
+            font-weight: 700;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-body { padding: 18px; }
+
+        /* BUTTONS */
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-dark { background: var(--primary); color: #fff; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+        /* STATS */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat {
+            background: #fff;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .stat .icon { font-size: 24px; margin-bottom: 5px; }
+        .stat .num { font-size: 24px; font-weight: 800; color: var(--primary); }
+        .stat .label { font-size: 11px; color: #888; }
+
+        /* TABLE */
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+        th { background: #f9f9f9; font-size: 11px; text-transform: uppercase; color: #666; }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+
+        /* FORM STYLES */
+        .form-header {
+            background: linear-gradient(135deg, var(--primary), #16213e);
+            color: #fff;
+            padding: 25px 20px;
+            text-align: center;
+        }
+
+        .form-header .icon { font-size: 36px; margin-bottom: 8px; }
+        .form-header h2 { font-size: 16px; font-weight: 800; }
+        .form-header p { font-size: 13px; opacity: 0.8; margin-top: 5px; }
+
+        .check-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .check-item .num {
+            width: 26px;
+            height: 26px;
+            background: #f5f5f5;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        .check-item .text { flex: 1; font-size: 13px; line-height: 1.4; }
+
+        .check-item .btns { display: flex; gap: 5px; }
+
+        .btn-check {
+            width: 44px;
+            height: 32px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            background: #fff;
+            font-family: inherit;
+        }
+
+        .btn-check.evet { color: var(--success); border-color: var(--success); }
+        .btn-check.hayir { color: var(--accent); border-color: var(--accent); }
+        .btn-check.evet.active { background: var(--success); color: #fff; }
+        .btn-check.hayir.active { background: var(--accent); color: #fff; }
+
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-input:focus { outline: none; border-color: var(--accent); }
+
+        textarea.form-input { min-height: 60px; resize: vertical; }
+
+        .submit-bar {
+            padding: 15px;
+            background: #fff;
+            border-top: 1px solid #eee;
+            text-align: center;
+        }
+
+        .submit-btn {
+            width: 100%;
+            max-width: 400px;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--accent), #d63651);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* QR SECTION */
+        .qr-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .qr-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .qr-card h4 { font-size: 14px; margin-bottom: 12px; color: var(--primary); }
+        .qr-card .qr-box { display: inline-block; padding: 10px; border: 2px solid var(--primary); border-radius: 10px; margin-bottom: 10px; }
+        .qr-card .url { font-size: 9px; color: #888; word-break: break-all; }
+
+        /* PERSONEL */
+        .personel-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .personel-tag {
+            background: #f5f5f5;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .personel-tag button {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 10px;
+        }
+
+        .add-row { display: flex; gap: 8px; }
+        .add-row input { flex: 1; }
+
+        /* MODAL */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+        .modal.show { display: flex; }
+        .modal-content {
+            background: #fff;
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            max-width: 300px;
+            animation: pop 0.3s;
+        }
+        @keyframes pop {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .modal-content .check-icon {
+            width: 60px;
+            height: 60px;
+            background: var(--success);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 30px;
+            color: #fff;
+        }
+        .modal-content h3 { margin-bottom: 8px; }
+        .modal-content p { color: #666; font-size: 13px; }
+        .modal-content button { margin-top: 18px; }
+
+        /* TABS */
+        .filter-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+        .filter-tab {
+            padding: 6px 12px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .filter-tab.active { background: var(--primary); color: #fff; }
+
+        .actions { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+
+        .empty { text-align: center; color: #888; padding: 25px; }
+
+        @media print {
+            .navbar, .actions, .filter-tabs, .btn { display: none !important; }
+            .page { display: block !important; }
+            .qr-card { box-shadow: none; border: 1px solid #ddd; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>🌟 Mega Yıldız Aile Lokantası</h1>
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="showPage('dashboard')">📊 Panel</button>
+        <button class="nav-tab" onclick="showPage('qr')">📱 QR Kodlar</button>
+        <button class="nav-tab" onclick="showPage('form-sabah')">☀️ Sabah</button>
+        <button class="nav-tab" onclick="showPage('form-aksam')">🌙 Akşam</button>
+        <button class="nav-tab" onclick="showPage('form-tuvalet')">🚿 Tuvalet</button>
+    </div>
+</nav>
+
+<!-- DASHBOARD -->
+<div id="page-dashboard" class="page active">
+    <div class="container">
+        <div class="actions">
+            <button class="btn btn-success" onclick="exportExcel()">📥 Excel İndir</button>
+            <button class="btn btn-dark" onclick="showPage('qr')">📱 QR Kodlar</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat">
+                <div class="icon">📋</div>
+                <div class="num" id="stat-total">0</div>
+                <div class="label">Toplam</div>
+            </div>
+            <div class="stat">
+                <div class="icon">☀️</div>
+                <div class="num" id="stat-sabah">0</div>
+                <div class="label">Sabah</div>
+            </div>
+            <div class="stat">
+                <div class="icon">🌙</div>
+                <div class="num" id="stat-aksam">0</div>
+                <div class="label">Akşam</div>
+            </div>
+            <div class="stat">
+                <div class="icon">🚿</div>
+                <div class="num" id="stat-tuvalet">0</div>
+                <div class="label">Tuvalet</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">👥 Personeller</div>
+            <div class="card-body">
+                <div class="personel-tags" id="personelList"></div>
+                <div class="add-row">
+                    <input type="text" class="form-input" id="yeniPersonel" placeholder="Personel adı...">
+                    <button class="btn btn-dark" onclick="eklePersonel()">+ Ekle</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">📋 Son Kontroller</div>
+            <div class="card-body">
+                <div class="filter-tabs">
+                    <button class="filter-tab active" onclick="filterKayitlar('all', this)">Tümü</button>
+                    <button class="filter-tab" onclick="filterKayitlar('sabah', this)">Sabah</button>
+                    <button class="filter-tab" onclick="filterKayitlar('aksam', this)">Akşam</button>
+                    <button class="filter-tab" onclick="filterKayitlar('tuvalet', this)">Tuvalet</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tarih</th>
+                            <th>Saat</th>
+                            <th>Tip</th>
+                            <th>Personel</th>
+                            <th>Durum</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="kayitlarTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- QR KODLAR -->
+<div id="page-qr" class="page">
+    <div class="container">
+        <div class="actions">
+            <button class="btn btn-primary" onclick="window.print()">🖨️ Yazdır</button>
+        </div>
+        <div class="qr-grid">
+            <div class="qr-card">
+                <h4>☀️ Sabah Açılış Rutinleri</h4>
+                <div class="qr-box"><div id="qr-sabah"></div></div>
+                <div class="url" id="url-sabah"></div>
+            </div>
+            <div class="qr-card">
+                <h4>🌙 Akşam Kapanış Rutinleri</h4>
+                <div class="qr-box"><div id="qr-aksam"></div></div>
+                <div class="url" id="url-aksam"></div>
+            </div>
+            <div class="qr-card">
+                <h4>🚿 Tuvalet Kontrol Listesi</h4>
+                <div class="qr-box"><div id="qr-tuvalet"></div></div>
+                <div class="url" id="url-tuvalet"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FORM SABAH -->
+<div id="page-form-sabah" class="page">
+    <div class="form-header">
+        <div class="icon">☀️</div>
+        <h2>Sabah Açılış Rutinleri</h2>
+        <p id="datetime-sabah"></p>
+    </div>
+    <div class="card" style="border-radius:0;">
+        <div class="card-header">👤 Personel</div>
+        <div class="card-body">
+            <select class="form-input" id="personel-sabah">
+                <option value="">Seçiniz...</option>
+            </select>
+        </div>
+    </div>
+    <div class="card" style="border-radius:0;">
+        <div class="card-header">📋 Kontrol Listesi</div>
+        <div id="checklist-sabah"></div>
+    </div>
+    <div class="card" style="border-radius:0;">
+        <div class="card-header">📝 Not (opsiyonel)</div>
+        <div class="card-body">
+            <textarea class="form-input" id="not-sabah" placeholder="Eklemek istediğiniz not..."></textarea>
+        </div>
+    </div>
+    <div class="submit-bar">
+        <button class="submit-btn" id="submit-sabah" disabled onclick="submitForm('sabah')">✓ Gönder</button>
+    </div>
+</div>
+
+<!-- FORM AKSAM -->
+<div id="page-form-aksam" class="page">
+    <div class="form-header">
+        <div class="icon">🌙</div>
+        <h2>Akşam Kapanış Rutinleri</h2>
+        <p id="datetime-aksam"></p>
+    </div>
+    <div class="card" style="border-radius:0;">
+        <div class="card-header">👤 Personel</div>
+        <div class="card-body">
+            <select class="form-input" id="personel-aksam">
+                <option value="">Seçiniz...</option>
+            </select>
+        </div>
+    </div>
+    <div class="card" style="border-radius:0;">
+        <div class="card-header">📋 Kontrol Listesi</div>
+        <div id="checklist-aksam"></div>
+    </div>
+    <div class="card" style="border-radius:0;">
+        <div class="card-header">📝 Not (opsiyonel)</div>
+        <div class="card-body">
+            <textarea class="form-input" id="not-aksam" placeholder="Eklemek istediğiniz not..."></textarea>
+        </div>
+    </div>
+    <div class="submit-bar">
+        <button class="submit-btn" id="submit-aksam" disabled onclick="submitForm('aksam')">✓ Gönder</button>
+    </div>
+</div>
+
+<!-- FORM TUVALET -->
+<div id="page-form-tuvalet" class="page">
+    <div class="form-header">
+        <div class="icon">🚿</div>
+        <h2>Tuvalet Kontrol Listesi</h2>
+        <p id="datetime-tuvalet"></p>
+    </div>
+    <div class="card" style="border-radius:0;">
+        <div class="card-header">👤 Personel</div>
+        <div class="card-body">
+            <select class="form-input" id="personel-tuvalet">
+                <option value="">Seçiniz...</option>
+            </select>
+        </div>
+    </div>
+    <div class="card" style="border-radius:0;">
+        <div class="card-header">📋 Kontrol Listesi</div>
+        <div id="checklist-tuvalet"></div>
+    </div>
+    <div class="card" style="border-radius:0;">
+        <div class="card-header">📝 Not (opsiyonel)</div>
+        <div class="card-body">
+            <textarea class="form-input" id="not-tuvalet" placeholder="Eklemek istediğiniz not..."></textarea>
+        </div>
+    </div>
+    <div class="submit-bar">
+        <button class="submit-btn" id="submit-tuvalet" disabled onclick="submitForm('tuvalet')">✓ Gönder</button>
+    </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal" id="successModal">
+    <div class="modal-content">
+        <div class="check-icon">✓</div>
+        <h3>Kaydedildi!</h3>
+        <p>Kontrol başarıyla tamamlandı.</p>
+        <button class="btn btn-dark" onclick="closeModal()">Tamam</button>
+    </div>
+</div>
+
+<script>
+// DATA
+const KONTROL_MADDELERI = {
+    sabah: {
+        baslik: "Sabah Açılış Rutinleri",
+        maddeler: [
+            "Tüm ışıklar açıldı mı?",
+            "Klimalar/ısıtıcılar çalıştırıldı mı?",
+            "Masalar ve sandalyeler düzenlendi mi?",
+            "Masa örtüleri temiz ve düzgün mü?",
+            "Tuz, biber ve peçetelikler dolduruldu mu?",
+            "Menüler masalara yerleştirildi mi?",
+            "Cam ve ayna yüzeyleri temiz mi?",
+            "Zemin temizliği yapıldı mı?",
+            "Buzdolapları kontrol edildi mi?",
+            "Mutfak tezgahları temizlendi mi?",
+            "Ocaklar ve fırınlar kontrol edildi mi?",
+            "Çay/kahve makineleri hazırlandı mı?",
+            "Kasa açıldı ve para üstü hazırlandı mı?",
+            "Personel kıyafetleri uygun mu?",
+            "Dış alan (varsa) düzenlendi mi?",
+            "Tuvaletler kontrol edildi mi?",
+            "Giriş kapısı ve vitrin temiz mi?"
+        ]
+    },
+    aksam: {
+        baslik: "Akşam Kapanış Rutinleri",
+        maddeler: [
+            "Ön bahçeye ait takımlar içeri alındı mı?",
+            "Arka bahçeye ait camlar ve tente kapatıldı mı?",
+            "Arka bahçe locanın ısıtıcısı kapatıldı mı?",
+            "Üst kat arka taraf camları ve tente kapatıldı mı?",
+            "Tüm dolap kapakları kapalı mı?",
+            "Özel odanın camları ve kliması kapalı mı?",
+            "Televizyonlar kapatıldı mı?",
+            "Klimalar kapatıldı mı?",
+            "Alt mutfak havalandırması kapatıldı mı?",
+            "Mutfak ocakları kapalı mı?",
+            "Bulaşık teknesinin altındaki ocak kapatıldı mı?",
+            "Tezgah altı ocak söndürüldü mü?",
+            "Çay ocağı kapatıldı mı?",
+            "Depo kapakları kilitlendi mi?",
+            "Tuvalet muslukları kontrol edildi mi?",
+            "Alarm kuruldu mu?",
+            "Kapılar kilitlendi mi?"
+        ]
+    },
+    tuvalet: {
+        baslik: "Tuvalet Kontrol Listesi",
+        maddeler: [
+            "Sifonlar çalışıyor mu?",
+            "Tuvalet kağıdı var mı?",
+            "Yerler köpükle yıkandı mı?",
+            "Yerlerde kağıt vb atık var mı?",
+            "Çöp kovası dolu mu?",
+            "Temizlik fırçası haznesine dezenfektan konuldu mu?",
+            "Maşrapada kırık var mı?",
+            "Kapılar kilitleniyor mu?",
+            "Yerler kaygan mı?",
+            "Kağıt havlu var mı?",
+            "Lavabo ve musluklardaki su lekeleri silindi mi?",
+            "Aynadaki su lekeleri silindi mi?",
+            "Sıvı sabun var mı?",
+            "Aydınlatma butonları dezenfektanlı bez ile silindi mi?",
+            "Tüm lambalar çalışır durumda mı?",
+            "Herhangi bir musluk veya devreden su sızıntısı var mı?"
+        ]
+    }
+};
+
+// LocalStorage helpers
+function getData(key) {
+    return JSON.parse(localStorage.getItem(key) || '[]');
+}
+
+function setData(key, data) {
+    localStorage.setItem(key, JSON.stringify(data));
+}
+
+// INIT
+let formState = { sabah: {}, aksam: {}, tuvalet: {} };
+
+function init() {
+    renderChecklists();
+    renderPersoneller();
+    renderKayitlar();
+    updateStats();
+    generateQRCodes();
+    updateDateTime();
+    setInterval(updateDateTime, 1000);
+    
+    // URL hash kontrolü
+    const hash = window.location.hash.replace('#', '');
+    if (hash) {
+        const pageMap = {
+            'sabah': 'form-sabah',
+            'aksam': 'form-aksam',
+            'tuvalet': 'form-tuvalet'
+        };
+        if (pageMap[hash]) showPage(pageMap[hash]);
+    }
+}
+
+function updateDateTime() {
+    const now = new Date();
+    const str = now.toLocaleDateString('tr-TR') + ' • ' + now.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'});
+    ['sabah', 'aksam', 'tuvalet'].forEach(tip => {
+        const el = document.getElementById('datetime-' + tip);
+        if (el) el.textContent = str;
+    });
+}
+
+// PAGE NAVIGATION
+function showPage(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    
+    document.getElementById('page-' + pageId).classList.add('active');
+    event.target.classList.add('active');
+    
+    if (pageId.startsWith('form-')) {
+        const tip = pageId.replace('form-', '');
+        resetForm(tip);
+        updatePersonelSelect(tip);
+    }
+}
+
+// CHECKLIST
+function renderChecklists() {
+    ['sabah', 'aksam', 'tuvalet'].forEach(tip => {
+        const container = document.getElementById('checklist-' + tip);
+        const maddeler = KONTROL_MADDELERI[tip].maddeler;
+        
+        container.innerHTML = maddeler.map((madde, i) => `
+            <div class="check-item" data-index="${i}">
+                <div class="num">${i + 1}</div>
+                <div class="text">${madde}</div>
+                <div class="btns">
+                    <button type="button" class="btn-check evet" onclick="setAnswer('${tip}', ${i}, 'EVET', this)">EVET</button>
+                    <button type="button" class="btn-check hayir" onclick="setAnswer('${tip}', ${i}, 'HAYIR', this)">HAYIR</button>
+                </div>
+            </div>
+        `).join('');
+    });
+}
+
+function setAnswer(tip, index, value, btn) {
+    formState[tip][index] = value;
+    
+    const parent = btn.closest('.check-item');
+    parent.querySelectorAll('.btn-check').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    
+    checkFormComplete(tip);
+}
+
+function checkFormComplete(tip) {
+    const total = KONTROL_MADDELERI[tip].maddeler.length;
+    const answered = Object.keys(formState[tip]).length;
+    document.getElementById('submit-' + tip).disabled = answered < total;
+}
+
+function resetForm(tip) {
+    formState[tip] = {};
+    document.getElementById('checklist-' + tip).querySelectorAll('.btn-check').forEach(b => b.classList.remove('active'));
+    document.getElementById('not-' + tip).value = '';
+    document.getElementById('submit-' + tip).disabled = true;
+}
+
+// SUBMIT
+function submitForm(tip) {
+    const personel = document.getElementById('personel-' + tip).value;
+    const not = document.getElementById('not-' + tip).value;
+    const now = new Date();
+    
+    const cevaplar = KONTROL_MADDELERI[tip].maddeler.map((madde, i) => ({
+        madde,
+        cevap: formState[tip][i] || 'HAYIR'
+    }));
+    
+    const kayit = {
+        id: Date.now(),
+        tip,
+        tipBaslik: KONTROL_MADDELERI[tip].baslik,
+        personel: personel || 'Belirtilmedi',
+        tarih: now.toLocaleDateString('tr-TR'),
+        saat: now.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'}),
+        cevaplar,
+        not
+    };
+    
+    const kayitlar = getData('kayitlar');
+    kayitlar.push(kayit);
+    setData('kayitlar', kayitlar);
+    
+    document.getElementById('successModal').classList.add('show');
+    updateStats();
+    renderKayitlar();
+}
+
+function closeModal() {
+    document.getElementById('successModal').classList.remove('show');
+    showPage('dashboard');
+    document.querySelector('.nav-tab').classList.add('active');
+}
+
+// PERSONEL
+function renderPersoneller() {
+    const personeller = getData('personeller');
+    const container = document.getElementById('personelList');
+    
+    if (personeller.length === 0) {
+        container.innerHTML = '<span style="color:#888">Henüz personel eklenmedi</span>';
+    } else {
+        container.innerHTML = personeller.map(p => `
+            <div class="personel-tag">
+                ${p}
+                <button onclick="silPersonel('${p}')">×</button>
+            </div>
+        `).join('');
+    }
+    
+    updatePersonelSelects();
+}
+
+function updatePersonelSelects() {
+    const personeller = getData('personeller');
+    ['sabah', 'aksam', 'tuvalet'].forEach(tip => {
+        updatePersonelSelect(tip);
+    });
+}
+
+function updatePersonelSelect(tip) {
+    const personeller = getData('personeller');
+    const select = document.getElementById('personel-' + tip);
+    select.innerHTML = '<option value="">Seçiniz...</option>' + 
+        personeller.map(p => `<option value="${p}">${p}</option>`).join('');
+}
+
+function eklePersonel() {
+    const input = document.getElementById('yeniPersonel');
+    const isim = input.value.trim();
+    if (!isim) return;
+    
+    const personeller = getData('personeller');
+    if (!personeller.includes(isim)) {
+        personeller.push(isim);
+        setData('personeller', personeller);
+    }
+    
+    input.value = '';
+    renderPersoneller();
+}
+
+function silPersonel(isim) {
+    if (!confirm(isim + ' silinsin mi?')) return;
+    let personeller = getData('personeller');
+    personeller = personeller.filter(p => p !== isim);
+    setData('personeller', personeller);
+    renderPersoneller();
+}
+
+// KAYITLAR
+function renderKayitlar() {
+    const kayitlar = getData('kayitlar');
+    const tbody = document.getElementById('kayitlarTable');
+    
+    if (kayitlar.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty">Henüz kayıt yok</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = kayitlar.slice().reverse().slice(0, 50).map(k => {
+        const hayir = k.cevaplar.filter(c => c.cevap === 'HAYIR').length;
+        const badge = hayir === 0 
+            ? '<span class="badge badge-success">✓ Tamam</span>'
+            : `<span class="badge badge-danger">${hayir} Eksik</span>`;
+        
+        return `
+            <tr data-tip="${k.tip}">
+                <td>${k.tarih}</td>
+                <td>${k.saat}</td>
+                <td>${k.tipBaslik}</td>
+                <td>${k.personel}</td>
+                <td>${badge}</td>
+                <td><button class="btn btn-sm btn-dark" onclick="silKayit(${k.id})">Sil</button></td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function filterKayitlar(tip, btn) {
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    
+    document.querySelectorAll('#kayitlarTable tr').forEach(row => {
+        if (tip === 'all' || row.dataset.tip === tip) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+}
+
+function silKayit(id) {
+    if (!confirm('Bu kayıt silinsin mi?')) return;
+    let kayitlar = getData('kayitlar');
+    kayitlar = kayitlar.filter(k => k.id !== id);
+    setData('kayitlar', kayitlar);
+    renderKayitlar();
+    updateStats();
+}
+
+// STATS
+function updateStats() {
+    const kayitlar = getData('kayitlar');
+    document.getElementById('stat-total').textContent = kayitlar.length;
+    document.getElementById('stat-sabah').textContent = kayitlar.filter(k => k.tip === 'sabah').length;
+    document.getElementById('stat-aksam').textContent = kayitlar.filter(k => k.tip === 'aksam').length;
+    document.getElementById('stat-tuvalet').textContent = kayitlar.filter(k => k.tip === 'tuvalet').length;
+}
+
+// QR CODES
+function generateQRCodes() {
+    const baseUrl = window.location.href.split('#')[0];
+    
+    ['sabah', 'aksam', 'tuvalet'].forEach(tip => {
+        const url = baseUrl + '#' + tip;
+        const container = document.getElementById('qr-' + tip);
+        container.innerHTML = '';
+        new QRCode(container, {
+            text: url,
+            width: 150,
+            height: 150,
+            colorDark: '#1a1a2e',
+            colorLight: '#ffffff'
+        });
+        document.getElementById('url-' + tip).textContent = url;
+    });
+}
+
+// EXCEL EXPORT
+function exportExcel() {
+    const kayitlar = getData('kayitlar');
+    if (kayitlar.length === 0) {
+        alert('Henüz kayıt yok!');
+        return;
+    }
+    
+    const wb = XLSX.utils.book_new();
+    
+    ['sabah', 'aksam', 'tuvalet'].forEach(tip => {
+        const tipKayitlar = kayitlar.filter(k => k.tip === tip);
+        if (tipKayitlar.length === 0) return;
+        
+        const data = tipKayitlar.map(k => {
+            const row = {
+                'Tarih': k.tarih,
+                'Saat': k.saat,
+                'Personel': k.personel
+            };
+            k.cevaplar.forEach((c, i) => {
+                row['Madde ' + (i + 1)] = c.cevap;
+            });
+            row['Not'] = k.not || '';
+            return row;
+        });
+        
+        const ws = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, KONTROL_MADDELERI[tip].baslik.substring(0, 31));
+    });
+    
+    XLSX.writeFile(wb, 'Kontrol_Kayitlari_' + new Date().toISOString().split('T')[0] + '.xlsx');
+}
+
+// Enter ile personel ekleme
+document.getElementById('yeniPersonel').addEventListener('keypress', e => {
+    if (e.key === 'Enter') eklePersonel();
+});
+
+// Start
+init();
+</script>
+
+</body>
+</html>
